@@ -7,38 +7,39 @@ import Device from "../../../framework/plugin_boosts/gamesys/Device";
 import { R } from "../hex-lines-game/Res";
 import UIFunctions from "../../../framework/plugin_boosts/ui/UIFunctions";
 import Main from "../Main";
+import Localization from "../../../framework/plugin_boosts/gamesys/Localization";
 
-const {ccclass, property} = cc._decorator;
+const { ccclass, property } = cc._decorator;
 
 @ccclass
 export default class LuckyDialog extends cc.Component {
 
-    
-    start () {}
+
+    start() { }
 
     @property(cc.Sprite)
-    wheelSp:cc.Sprite
+    wheelSp: cc.Sprite
 
     _canRotate = true;
 
     @property([cc.Sprite])
-    sprites:cc.Sprite[] = []
+    sprites: cc.Sprite[] = []
 
     @property([cc.Label])
-    labels:cc.Label[] = []
+    labels: cc.Label[] = []
 
     @property(cc.Button)
-    btn_freedraw:cc.Button = null;
+    btn_freedraw: cc.Button = null;
 
     @property(cc.Button)
-    btn_videodraw:cc.Button = null;
+    btn_videodraw: cc.Button = null;
 
     @property(cc.Node)
-    freedrawTip:cc.Node = null;
+    freedrawTip: cc.Node = null;
 
 
     @property(cc.Label)
-    drawLabel:cc.Label = null;
+    drawLabel: cc.Label = null;
 
     static MaxVideoCount = 5;
 
@@ -48,10 +49,9 @@ export default class LuckyDialog extends cc.Component {
     // }
 
     pool = []
-    
 
-    share_succ()
-    {
+
+    share_succ() {
         this.startDraw();
         UserInfo.freedrawTime = new Date().getTime()
         UserInfo.save()
@@ -59,21 +59,17 @@ export default class LuckyDialog extends cc.Component {
         this.onShown();
     }
 
-    click_freeedraw()
-    {
-        if (g.isNextDay(UserInfo.freedrawTime))
-        {
+    click_freeedraw() {
+        if (g.isNextDay(UserInfo.freedrawTime)) {
             this.share_succ()
         }
     }
 
-    onLoad () {
-        for (var i = 0 ;i < R.luckyConfig.json.length; i ++)
-        {
+    onLoad() {
+        for (var i = 0; i < R.luckyConfig.json.length; i++) {
             var cfg = R.luckyConfig.json[i];
             let chance = parseFloat(cfg.chance)
-            for (var j = 0 ; j < chance * 2 ; j++)
-            {
+            for (var j = 0; j < chance * 2; j++) {
                 this.pool.push(i);
             }
         }
@@ -81,31 +77,27 @@ export default class LuckyDialog extends cc.Component {
         console.log(this.pool);
     }
 
-    startDraw()
-    {
+    startDraw() {
         let id = g.getRandomInArray(this.pool)
         this.startWheel(id)
         Device.playEffect(R.audio_draw);
     }
 
     // 5次
-    click_videodraw()
-    {
-        if (UserInfo.luckyVideoWatchCount >= LuckyDialog.MaxVideoCount)
-        {
-            if(g.isNextDay(UserInfo.luckyVideoWatchTime))
-            {
+    click_videodraw() {
+        if (UserInfo.luckyVideoWatchCount >= LuckyDialog.MaxVideoCount) {
+            if (g.isNextDay(UserInfo.luckyVideoWatchTime)) {
                 UserInfo.luckyVideoWatchCount = 0;
                 UserInfo.luckyVideoWatchTime = new Date().getTime();
-            }else{
+            } else {
                 // Platform.share(_=>{
                 //     this.startDraw()
                 // })
                 return;
             }
-        }else{
-            Platform.watch_video(_=>{
-                UserInfo.luckyVideoWatchCount ++ 
+        } else {
+            Platform.watch_video(_ => {
+                UserInfo.luckyVideoWatchCount++
                 this.startDraw()
             })
         }
@@ -120,72 +112,65 @@ export default class LuckyDialog extends cc.Component {
     }
 
 
-    calculateAngle(index:number){//奖品的index从0开始
-        let angle = -(index-1) * 60 - 30  -  4 * 360 -  this.wheelSp.node.rotation %360 
+    calculateAngle(index: number) {//奖品的index从0开始
+        let angle = -(index - 1) * 60 - 30 - 4 * 360 - this.wheelSp.node.rotation % 360
         return angle
     }
 
-    onShown()
-    {
-        if (UserInfo.luckyVideoWatchCount >=  LuckyDialog.MaxVideoCount)
-        {
-            this.drawLabel.string = "已用完"
-            UIFunctions.setButtonEnabled(this.btn_videodraw,false)
-        }else{
-            this.drawLabel.string = "看视频抽奖"
-            UIFunctions.setButtonEnabled(this.btn_videodraw,true)
+    onShown() {
+        if (UserInfo.luckyVideoWatchCount >= LuckyDialog.MaxVideoCount) {
+            this.drawLabel.string = Localization.instance.l("Exhausted");
+            UIFunctions.setButtonEnabled(this.btn_videodraw, false)
+        } else {
+            this.drawLabel.string = Localization.instance.l("WatchVideoGetPrize")
+            UIFunctions.setButtonEnabled(this.btn_videodraw, true)
         }
-        if (g.isGreaterDate(new Date(),  new Date(UserInfo.freedrawTime)) )
-        {
+        if (g.isGreaterDate(new Date(), new Date(UserInfo.freedrawTime))) {
             //free draw 
             this.btn_freedraw.interactable = true
             this.btn_freedraw.node.opacity = 255;
             this.freedrawTip.active = false
-        }else{
+        } else {
             this.btn_freedraw.interactable = false
             this.btn_freedraw.node.opacity = 100;
             this.freedrawTip.active = true;
         }
 
-        for (var i = 0 ; i< R.luckyConfig.json.length; i ++)
-        {
+        for (var i = 0; i < R.luckyConfig.json.length; i++) {
             let cfg = R.luckyConfig.json[i]
-            this.labels[i].string = cfg.gold_reward +""
+            this.labels[i].string = cfg.gold_reward + ""
         }
     }
 
-    startWheel(id)
-    {
-        console.log("target wheel:" ,id);
+    startWheel(id) {
+        console.log("target wheel:", id);
         let angle = this.calculateAngle(id)
-        if (!this._canRotate){
-            Toast.make('正在给您挑选奖品...');
+        if (!this._canRotate) {
+            Toast.make(Localization.instance.l('selectPrize'));
             return
         }
         this._canRotate = false
 
-        let stage3 = cc.rotateBy(Math.abs(angle/400),angle)
-        let callFunc = cc.callFunc(function(){
+        let stage3 = cc.rotateBy(Math.abs(angle / 400), angle)
+        let callFunc = cc.callFunc(function () {
             this._canRotate = true
             this.showRes(id)
         }.bind(this))
-        let sequence = cc.sequence(stage3,callFunc)
+        let sequence = cc.sequence(stage3, callFunc)
         this.wheelSp.node.runAction(sequence.easing(cc.easeQuadraticActionInOut()))
     }
 
-    showRes(id)
-    {
+    showRes(id) {
         let cfg = R.luckyConfig.json[id]
         let gold = !isNaN((Number(cfg.gold_reward)))
-        if(gold)
-        {
+        if (gold) {
             this.getComponent(View).hide()
-            ViewManager.instance.show("Game/GetDialog",cfg.gold_reward)
+            ViewManager.instance.show("Game/GetDialog", cfg.gold_reward)
         }
-        else{
+        else {
             //神秘
-            Toast.make("恭喜你抽中了 " + cfg.gold_reward);
-            UserInfo.unlock(g.randomInt(0,6));
+            Toast.make(Localization.instance.l("CongraOnWin") + cfg.gold_reward);
+            UserInfo.unlock(g.randomInt(0, 6));
             // Device.playEffect(R.audio_unlock);
         }
     }
@@ -194,11 +179,10 @@ export default class LuckyDialog extends cc.Component {
 
     }
 
-    click_close()
-    {
-        if (!this._canRotate){
-            Toast.make('正在给您挑选奖品...');
-            return 
+    click_close() {
+        if (!this._canRotate) {
+            Toast.make(Localization.instance.l('selectPrize'));
+            return
         }
         this.getComponent(View).hide()
     }

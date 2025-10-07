@@ -7,6 +7,7 @@ import { Toast } from "../../../framework/plugin_boosts/ui/ToastManager";
 import UIFunctions from "../../../framework/plugin_boosts/ui/UIFunctions";
 import Device from "../../../framework/plugin_boosts/gamesys/Device";
 import Main from "../Main";
+import Localization from "../../../framework/plugin_boosts/gamesys/Localization";
 
 const { ccclass, property } = cc._decorator;
 
@@ -52,10 +53,10 @@ export default class ShopDialog extends cc.Component {
 
     refreshBtnStatus() {
         if (g.isNextDay(UserInfo.shopFreeDiamondTime)) {
-            this.freeDiamondLabel.string = "免费得50"
+            this.freeDiamondLabel.string = Localization.instance.l("Free50")
             UIFunctions.setButtonEnabled(this.freeDiamondBtn, true)
         } else {
-            this.freeDiamondLabel.string = "已领取"
+            this.freeDiamondLabel.string = Localization.instance.l("received")
             UIFunctions.setButtonEnabled(this.freeDiamondBtn, false)
         }
     }
@@ -93,19 +94,19 @@ export default class ShopDialog extends cc.Component {
         if (UserInfo.isUnlock(data.id)) {
             //select 
             this.selectBg(data);
-            Toast.make("已选择 " + data.text)
+            Toast.make(Localization.instance.l("Selected") + data.text)
             return;
         }
         if (UserInfo.diamond >= data.cost) {
             UserInfo.diamond -= data.cost;
             UserInfo.unlock(data.id);
             this.selectBg(data)
-            Toast.make(cc.js.formatStr("%s已解锁", data.text))
+            Toast.make(cc.js.formatStr("%sunlock", data.text))
             Device.playEffect(R.audio_unlock)
             if (Main.instance)
                 Main.instance.refreshRedpoints()
         } else {
-            Toast.make("钻石不足")
+            Toast.make(Localization.instance.l("noEnoughDia"))
             Device.playEffect(R.audio_invalid)
         }
     }

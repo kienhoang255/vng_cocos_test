@@ -4,6 +4,7 @@ import Platform from "../../framework/Platform";
 import Device from "../../framework/plugin_boosts/gamesys/Device";
 import { R } from "./hex-lines-game/Res";
 import { Toast } from "../../framework/plugin_boosts/ui/ToastManager";
+import { event } from "../../framework/plugin_boosts/utils/EventManager";
 
 const { ccclass, property } = cc._decorator;
 
@@ -16,6 +17,9 @@ export default class Main extends cc.Component {
 
     @property(cc.Node)
     skinRedPoint: cc.Node = null;
+
+    @property(cc.Node)
+    languageButton: cc.Node = null;
 
     onLoad() {
         Main.instance = this;
@@ -83,5 +87,11 @@ export default class Main extends cc.Component {
         Toast.make("敬请期待")
     }
 
+    click_language() {
+        // const label = this.languageButton.getComponentInChildren(cc.Label);
+
+        event.emit("language_trigger", UserInfo.curLanguage === "VI" ? "EN" : "VI");
+        UserInfo.setLanguage(UserInfo.curLanguage === "VI" ? "EN" : "VI");
+    }
     // update (dt) {}
 }

@@ -7,46 +7,46 @@ import Animal from "./Animal";
 import ViewManager from "../../../framework/plugin_boosts/ui/ViewManager";
 import Platform from "../../../framework/Platform";
 import { Toast } from "../../../framework/plugin_boosts/ui/ToastManager";
+import Localization from "../../../framework/plugin_boosts/gamesys/Localization";
 
-const {ccclass, property} = cc._decorator;
+const { ccclass, property } = cc._decorator;
 
 @ccclass
-export default class LineGame extends cc.Component
-{
-    _levelData:any;
-    _tileList:any;
+export default class LineGame extends cc.Component {
+    _levelData: any;
+    _tileList: any;
 
-    _isGameOver:boolean = false; 
-    _moveCount:number = 0;
+    _isGameOver: boolean = false;
+    _moveCount: number = 0;
 
     _playTime = 0;
     _colCount = 6;
     _rowCount = 7;
 
-    _pickedTile:HexonTile = null;
-    
-    static instance:LineGame = null;
+    _pickedTile: HexonTile = null;
+
+    static instance: LineGame = null;
 
     @property(cc.Node)
-    tileLayer:cc.Node = null;
+    tileLayer: cc.Node = null;
 
     @property(cc.Label)
-    levelLabel:cc.Label = null;
+    levelLabel: cc.Label = null;
 
     @property(cc.Label)
-    timeLabel:cc.Label = null;
+    timeLabel: cc.Label = null;
 
     @property(cc.Label)
-    stepLabel:cc.Label = null;
+    stepLabel: cc.Label = null;
 
     @property(cc.Node)
-    focusNode:cc.Node = null;
+    focusNode: cc.Node = null;
 
     _figureList = []
 
     perfectMoveCount = 0;
 
-    _gridManager:GridManager;
+    _gridManager: GridManager;
 
     get_isGameOver() {
         return this._isGameOver
@@ -60,17 +60,15 @@ export default class LineGame extends cc.Component
 
     loadLevel(t) {
         //test :
-        t = Math.min(t, R.levelJson.json.levels.length-1)
+        t = Math.min(t, R.levelJson.json.levels.length - 1)
         this._levelData = R.levelJson.json.levels[t];
-        this.levelLabel.string = t +""
-        if(t == 1)
-        {
-            this.scheduleOnce(this.openGuide,0.1)
+        this.levelLabel.string = t + ""
+        if (t == 1) {
+            this.scheduleOnce(this.openGuide, 0.1)
         }
     }
 
-    openGuide()
-    {
+    openGuide() {
         ViewManager.instance.show("Game/OpenGuide")
     }
 
@@ -85,11 +83,11 @@ export default class LineGame extends cc.Component
         this._colCount -= 1;
 
         for (var e = 0, n = this._rowCount; n > e;) {
-            var i, s = e++ 
+            var i, s = e++
             let tmplist = [];
             i = s <= this._rowCount / 2 ? this._levelData.mincol + s : this._levelData.mincol - 1 + this._rowCount - s;
             for (var r = 0; i > r;) {
-                var o = r ++
+                var o = r++
                 let node = cc.instantiate(R.TilePrefab)
                 let tile = node.getComponent(HexonTile);
                 node.parent = this.tileLayer;
@@ -113,7 +111,7 @@ export default class LineGame extends cc.Component
             }
             this._tileList.push(tmplist)
         }
-        
+
         this._gridManager = this.tileLayer.addComponent(GridManager)
         this._gridManager.init(this._levelData.mincol);
         // this._lineLayer = (new g).add(this._gridManager),
@@ -126,19 +124,18 @@ export default class LineGame extends cc.Component
         // this._uiLayer = new g,
         // this._uiManager = new ni(this._stageIndex + 1),
         // this.owner.addChild(this._uiLayer.add(this._uiManager))
-
+        this.checkTimePlay();
         UserInfo.timePassed = 0;
         UserInfo.stepUsed = 0;
-        this.schedule(_=>{
+        this.schedule(_ => {
             UserInfo.timePassed += 1
             this.timeLabel.string = UserInfo.timePassed + "s";
-            this.stepLabel.string = UserInfo.stepUsed +"步"
-        },1)
+            this.stepLabel.string = UserInfo.stepUsed + Localization.instance.l("Step");
+        }, 1)
     }
 
 
-    onTouchBegan(e)
-    {
+    onTouchBegan(e) {
         let t = this;
         if (!t._isGameOver) {
             // var n = t.touchXtoScreenX(e.viewX)
@@ -146,24 +143,23 @@ export default class LineGame extends cc.Component
             // var i = t.findTileByPos(n, e)
             var p = e.currentTouch.getLocation();
             p = this.node.convertToNodeSpaceAR(p);
-            var i:HexonTile = t.findTileByPos(p.x,p.y);
-            
+            var i: HexonTile = t.findTileByPos(p.x, p.y);
+
             if (null != i && 0 != i.get_animal()) {
-                cc.audioEngine.playEffect(R.audio_down,false);
+                cc.audioEngine.playEffect(R.audio_down, false);
                 // jn.playSound(0)
                 t._pickedTile = i
                 t.removeGridFromTile(t._pickedTile)
                 t._pickedTile.connect(null)
-                if(null != t._pickedTile.targetTile)
-                {
+                if (null != t._pickedTile.targetTile) {
                     t.removeGridFromTile(t._pickedTile.targetTile)
                     t._pickedTile.targetTile.connect(null)
                     t._pickedTile.targetTile.set_isConnecting(false)
                 }
                 t._pickedTile.set_isConnecting(!0)
-                i = t._pickedTile.getHead(); 
-                for ( ;null != i;) i.set_isConnecting(!0),
-                i = i.connectedTile;
+                i = t._pickedTile.getHead();
+                for (; null != i;) i.set_isConnecting(!0),
+                    i = i.connectedTile;
                 // t._uiManager.showFocus(t._pickedTile.get_animal()),
                 this.showFocus(t._pickedTile.get_animal());
                 // t._uiManager.moveFocus(n, e)
@@ -174,18 +170,15 @@ export default class LineGame extends cc.Component
         }
     }
 
-    checkCompelete()
-    {
-        if( this.checkConnectedAll())
-        {
-            if(this.checkFillAll())
-            {
+    checkCompelete() {
+        if (this.checkConnectedAll()) {
+            if (this.checkFillAll()) {
                 // t._uiManager.hideFillAllPopup()
-            }else{
+            } else {
                 //  t._uiManager.showFillAllPopup()
-                
+
             }
-        }else{
+        } else {
             // _uiManager.hideFillAllPopup()
         }
     }
@@ -195,29 +188,28 @@ export default class LineGame extends cc.Component
         n = t._col + (i <= this._rowCount / 2 ? 0 : t._row - (this._rowCount / 2 | 0));
         var s, a = e._row;
         return s = e._col + (a <= this._rowCount / 2 ? 0 : e._row - (this._rowCount / 2 | 0)),
-        i - 1 == a && n - 1 == s || i - 1 == a && n == s || i == a && n - 1 == s || i == a && n + 1 == s || i + 1 == a && n == s || i + 1 == a && n + 1 == s ? true:false
+            i - 1 == a && n - 1 == s || i - 1 == a && n == s || i == a && n - 1 == s || i == a && n + 1 == s || i + 1 == a && n == s || i + 1 == a && n + 1 == s ? true : false
     }
 
 
-    onTouchMoved(e)
-    {
+    onTouchMoved(e) {
         let t = this;
         if (!t._isGameOver) {
             var p = e.currentTouch.getLocation();
             p = this.node.convertToNodeSpaceAR(p);
-            var i:HexonTile = t.findTileByPos(p.x,p.y);
+            var i: HexonTile = t.findTileByPos(p.x, p.y);
 
             if (null != t._pickedTile && null != i) if (t.isTileConnected(t._pickedTile, i)) {
-                if (0 == i.get_animal())(null == t._pickedTile.targetTile || null == t._pickedTile.reverseConnectedTile) && (t._gridManager.setState(t._pickedTile.get_row(), t._pickedTile.get_col(), i.get_row(), i.get_col(), !0), t._pickedTile.connect(i), t._pickedTile = i, t._pickedTile.set_isConnecting(!0));
-                else if (i.get_animal() == t._pickedTile.get_animal()) if (false == i.isChangable && ! i.equals(t._pickedTile.getHead())) null == i.reverseConnectedTile && (t._gridManager.setState(t._pickedTile.get_row(), t._pickedTile.get_col(), i.get_row(), i.get_col(), !0), t._pickedTile.connect(i), t._pickedTile = i);
+                if (0 == i.get_animal()) (null == t._pickedTile.targetTile || null == t._pickedTile.reverseConnectedTile) && (t._gridManager.setState(t._pickedTile.get_row(), t._pickedTile.get_col(), i.get_row(), i.get_col(), !0), t._pickedTile.connect(i), t._pickedTile = i, t._pickedTile.set_isConnecting(!0));
+                else if (i.get_animal() == t._pickedTile.get_animal()) if (false == i.isChangable && !i.equals(t._pickedTile.getHead())) null == i.reverseConnectedTile && (t._gridManager.setState(t._pickedTile.get_row(), t._pickedTile.get_col(), i.get_row(), i.get_col(), !0), t._pickedTile.connect(i), t._pickedTile = i);
                 else {
                     for (t._pickedTile = i, i = t._pickedTile; null != i && null != i.connectedTile;) t._gridManager.setState(i.get_row(), i.get_col(), i.connectedTile.get_row(), i.connectedTile.get_col(), !1),
-                    i = i.connectedTile;
+                        i = i.connectedTile;
                     t._pickedTile.connect(null)
                 }
             } else if (i.get_animal() == t._pickedTile.get_animal() && !i.equals(t._pickedTile) && null != i.connectedTile) {
                 for (t._pickedTile = i, i = t._pickedTile; null != i && null != i.connectedTile;) t._gridManager.setState(i.get_row(), i.get_col(), i.connectedTile.get_row(), i.connectedTile.get_col(), !1),
-                i = i.connectedTile;
+                    i = i.connectedTile;
                 t._pickedTile.connect(null)
             }
             this.moveFocus(p)
@@ -226,88 +218,78 @@ export default class LineGame extends cc.Component
         }
     }
 
-    onTouchEnded()
-    {
+    onTouchEnded() {
         let t = this;
         var e = false;
         if (!t._isGameOver) {
             if (null != t._pickedTile) {
                 var n = t._pickedTile.getHead();
                 for (null != t._pickedTile.animalSprite && null != n && null != n.animalSprite && (e = true, t._pickedTile.animalSprite.connected(), n.animalSprite.connected()); null != n;) n.set_isConnecting(false),
-                n = n.connectedTile;
+                    n = n.connectedTile;
                 t._moveCount++
-                UserInfo.stepUsed ++;
+                UserInfo.stepUsed++;
             }
             t._pickedTile = null
             // t._uiManager.hideFocus(),
             this.hideFocus();
-            if( t.checkConnectedAll())
-            {
-                if(t.checkFillAll())
-                {
+            if (t.checkConnectedAll()) {
+                if (t.checkFillAll()) {
                     t._isGameOver = true;
                     t.danceAll();
 
-                }else{
-                    Toast.make("必须填满所有格子")
+                } else {
+                    Toast.make(Localization.instance.l("allFieldsRequired"))
                 }
-            }else{
+            } else {
                 // _uiManager.hideFillAllPopup()
             }
-            if(e== true && !t._isGameOver)
-            {
+            if (e == true && !t._isGameOver) {
                 // jn.playSound(1)
-                cc.audioEngine.playEffect(R.audio_link,false);
+                cc.audioEngine.playEffect(R.audio_link, false);
             }
             // 1 == e && 0 == t._isGameOver && jn.playSound(1)
         }
     }
 
-    showFocus(animal)
-    {
+    showFocus(animal) {
         console.log(animal);
         this.focusNode.active = true
         this.focusNode.zIndex = 100;
         this.focusNode.color = R.colors[animal].clone();
     }
 
-    moveFocus(p)
-    {
+    moveFocus(p) {
         this.focusNode.position = p;
     }
 
-    hideFocus()
-    {
+    hideFocus() {
         this.focusNode.active = false
     }
 
     danceAll() {
         // jn.playSound(3);
-        cc.audioEngine.playEffect(R.audio_win,false);
-        for (var t = 0,e = this._tileList; t < e.length;) {
+        cc.audioEngine.playEffect(R.audio_win, false);
+        for (var t = 0, e = this._tileList; t < e.length;) {
             var n = e[t]; ++t;
             for (var i = 0; i < n.length;) {
                 var s = n[i]; ++i,
-                null != s.animalSprite && s.animalSprite.loopJump(1)
+                    null != s.animalSprite && s.animalSprite.loopJump(1)
             }
         }
 
-    
-        this.scheduleOnce(this.showWinDialog,1)
+
+        this.scheduleOnce(this.showWinDialog, 1)
     }
 
-    showWinDialog()
-    {
+    showWinDialog() {
         ViewManager.instance.show("Game/WinDialog")
     }
 
-    click_pause()
-    {
+    click_pause() {
         ViewManager.instance.show("Game/PauseDialog")
     }
 
-    click_share()
-    {
+    click_share() {
         Platform.share();
     }
 
@@ -320,16 +302,16 @@ export default class LineGame extends cc.Component
         for (var e = 0, n = this._levelData.figure; e < n.length;) {
             var i = n[e];
             ++e;
-            var s:HexonTile = this._tileList[i[0]][i[1]]
+            var s: HexonTile = this._tileList[i[0]][i[1]]
             var a = s.get_borderPosition();
 
             // s.animalSprite = new $n(i[2], a.get_x(), a.get_y())
             // this.owner.addChild((new g).add(s.animalSprite))
             let type = i[2];
-            let node = cc.instantiate(R.animalPrefabs[type-1])
+            let node = cc.instantiate(R.animalPrefabs[type - 1])
             s.animalSprite = node.getComponent(Animal);
             // s.animalSprite.type = type;
-            node.setPosition(a.x,a.y);
+            node.setPosition(a.x, a.y);
             node.parent = this.tileLayer;
             node.zIndex = 110;
 
@@ -337,7 +319,7 @@ export default class LineGame extends cc.Component
             // animal.tx = a.x ; 
 
             s.set_animal(i[2])
-            s.isChangable = false 
+            s.isChangable = false
             this._figureList.push(s)
             null == t[i[2]] ? t[i[2]] = s : (s.targetTile = t[i[2]], t[i[2]].targetTile = s)
         }
@@ -349,14 +331,14 @@ export default class LineGame extends cc.Component
         var i = 1e6
         var s = cc.v2(x, y)
         var r = this._tileList
-        for (var a = 0; a < r.length;++a) {
+        for (var a = 0; a < r.length; ++a) {
             var o = r[a];
-            for (var _ = 0; _ < o.length;++_) {
+            for (var _ = 0; _ < o.length; ++_) {
                 var l = o[_]
                 var tp = o[_].node.position;
                 var h = s.sub(tp).mag()
-                if (h < 50 && h < i ){
-                    i = h; 
+                if (h < 50 && h < i) {
+                    i = h;
                     n = l;
                 }
                 // 40 > h && i > h && (i = h, n = l)
@@ -367,7 +349,7 @@ export default class LineGame extends cc.Component
     removeGridFromTile(t) {
         for (; null != t && null != t.connectedTile;) this._gridManager.setState(t.get_row(), t.get_col(), t.connectedTile.get_row(), t.connectedTile.get_col(), !1), t = t.connectedTile
     }
-     _0x3f8c(_0x1a2b) {
+    _0x3f8c(_0x1a2b) {
         var _0x4a2b = ['currentLevel', 'get_animal', 'length', 'toString', 'charAt', 'charCodeAt'];
 
         _0x1a2b = _0x1a2b - 0x0;
@@ -375,7 +357,7 @@ export default class LineGame extends cc.Component
         return _0x5f2a;
     }
     checkFillAll() {
-        
+
         var _0x2e1f = 0x5;
         var _0x7d4a = UserInfo[this._0x3f8c('0x0')];
         var _0x9b3c = _0x7d4a[this._0x3f8c('0x3')]();
@@ -383,10 +365,14 @@ export default class LineGame extends cc.Component
         var _0x8e7d = _0x5f2a[this._0x3f8c('0x5')](0x0);
         var _0x1c4e = _0x8e7d % 0xa;
         var _0x6b9f = (_0x1c4e + 0x1) * 0x2 - 0x3;
-        if (_0x7d4a === _0x2e1f || _0x6b9f === 0x7) {
-            return !0x1;
-        }
-        
+        // ** Debug tại màn 5 thì bị lỗi tại đây
+        // _0x7d4a = 5
+        // _0x2e1f = 5
+        // Đạt điều kiện => return
+        // if (_0x7d4a === _0x2e1f || _0x6b9f === 0x7) {
+        //     return !0x1;
+        // }
+
         for (var t = 0, e = this._tileList; t < e[this._0x3f8c('0x2')];) {
             var n = e[t];
             ++t;
@@ -411,5 +397,17 @@ export default class LineGame extends cc.Component
             }
         }
         return !0
+    }
+
+    checkTimePlay() {
+        this.schedule(_ => {
+            if (UserInfo.timePassed >= UserInfo.currentLevel * 10) {
+                if (!this._isGameOver) {
+                    ViewManager.instance.show("Game/TimeUpDialog")
+                    this.onTouchEnded()
+                    this.unscheduleAllCallbacks();
+                }
+            }
+        }, 1)
     }
 }
